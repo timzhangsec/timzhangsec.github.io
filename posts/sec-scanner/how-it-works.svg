@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>text { font-family: Inter, Helvetica, Arial, sans-serif; }</style>
+  <rect width="1200" height="630" fill="#ffffff"/>
+
+  <g fill="none" stroke="#64748b" stroke-width="2.5" stroke-linejoin="round">
+    <!-- target to the three readers -->
+    <path d="M250 315H338" marker-end="url(#arrow)"/>
+    <path d="M250 315H295V100H338" marker-end="url(#arrow)"/>
+    <path d="M250 315H295V530H338" marker-end="url(#arrow)"/>
+    <!-- SBOM to the three vulnerability scanners -->
+    <path d="M590 315H678" marker-end="url(#arrow)"/>
+    <path d="M590 315H635V205H678" marker-end="url(#arrow)"/>
+    <path d="M590 315H635V425H678" marker-end="url(#arrow)"/>
+    <!-- results to the report -->
+    <path d="M900 315H958" marker-end="url(#arrow)"/>
+    <path d="M900 205H928V315"/>
+    <path d="M900 425H928V315"/>
+    <path d="M590 100H1065V243" marker-end="url(#arrow)"/>
+    <path d="M590 530H1065V387" marker-end="url(#arrow)"/>
+  </g>
+
+  <g stroke-width="2.5">
+    <g fill="#f1f5f9" stroke="#475569">
+      <rect x="30" y="260" width="220" height="110" rx="12"/>
+    </g>
+    <g fill="#fff7ed" stroke="#ea580c">
+      <rect x="340" y="50" width="250" height="100" rx="12"/>
+      <rect x="340" y="480" width="250" height="100" rx="12"/>
+    </g>
+    <g fill="#eff6ff" stroke="#2563eb">
+      <rect x="340" y="265" width="250" height="100" rx="12"/>
+      <rect x="680" y="165" width="220" height="80" rx="12"/>
+      <rect x="680" y="275" width="220" height="80" rx="12"/>
+      <rect x="680" y="385" width="220" height="80" rx="12"/>
+    </g>
+    <g fill="#ecfdf5" stroke="#059669">
+      <rect x="960" y="245" width="210" height="140" rx="12"/>
+    </g>
+  </g>
+
+  <g fill="#0f172a" text-anchor="middle" font-size="30" font-weight="600">
+    <text x="465" y="94">Gitleaks</text>
+    <text x="465" y="309">Syft</text>
+    <text x="465" y="524">govulncheck</text>
+    <text x="790" y="215">Trivy</text>
+    <text x="790" y="325">Grype</text>
+    <text x="790" y="435">OSV-Scanner</text>
+    <text x="1065" y="308">One report</text>
+  </g>
+  <g fill="#475569" text-anchor="middle" font-size="24">
+    <text x="140" y="308">directory or</text>
+    <text x="140" y="340">image archive</text>
+    <text x="465" y="128">secrets</text>
+    <text x="465" y="343">SBOM (CycloneDX)</text>
+    <text x="465" y="558">Go code only</text>
+    <text x="1065" y="346">+ exit code</text>
+  </g>
+</svg>

@@ -14,6 +14,7 @@
 <p>A stale database shouldn&rsquo;t go unnoticed, so every run prints the database dates and warns when one is more than five days old. Set <code>SECSCAN_STALE_DB=fail</code> to fail the job instead.</p>
 <h2 id="what-you-get">What you get</h2>
 <p>Trivy, Grype and OSV-Scanner work from an SBOM that Syft writes, govulncheck looks at Go code, and Gitleaks looks for secrets. A small script called <code>secscan</code> merges the results. The catch with one shared package list is that anything Syft misses, all three miss.</p>
+<p><img alt="Syft writes an SBOM that Trivy, Grype and OSV-Scanner read; Gitleaks and govulncheck read the target directly; everything ends in one report" decoding="async" height="1008" loading="lazy" src="/posts/sec-scanner/how-it-works.png" width="1920"></p>
 <p>This is what it prints for the test projects in the repo, which are vulnerable on purpose and have a fake token planted next to them (trimmed):</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">  secrets: 1
 </span></span><span class="line"><span class="cl">  vulnerabilities: CRITICAL=0 HIGH=5 MEDIUM=2 LOW=0 UNKNOWN=0
