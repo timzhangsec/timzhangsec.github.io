@@ -1,1 +1,116 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Tim Zhang's Blog</title><link>https://timzhangsec.github.io/</link><description>Recent content on Tim Zhang's Blog</description><generator>Hugo</generator><language>en-us</language><lastBuildDate>Thu, 31 Dec 2026 14:40:00 -0500</lastBuildDate><atom:link href="https://timzhangsec.github.io/index.xml" rel="self" type="application/rss+xml"/><item><title>sec-scanner: Offline Security Scanning in One Container</title><link>https://timzhangsec.github.io/posts/sec-scanner/</link><pubDate>Thu, 31 Dec 2026 14:40:00 -0500</pubDate><guid>https://timzhangsec.github.io/posts/sec-scanner/</guid><description>Trivy, Grype, Syft, OSV-Scanner, govulncheck and Gitleaks in one image, with the vulnerability databases baked in.</description></item><item><title>First Post</title><link>https://timzhangsec.github.io/posts/first-post/</link><pubDate>Mon, 28 Dec 2026 21:36:00 -0500</pubDate><guid>https://timzhangsec.github.io/posts/first-post/</guid><description>Hello, and welcome — security and engineering notes.</description></item></channel></rss>
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Tim Zhang's Blog</title><link>https://timzhangsec.github.io/</link><description>Recent content on Tim Zhang's Blog</description><generator>Hugo</generator><language>en-us</language><lastBuildDate>Thu, 31 Dec 2026 14:40:00 -0500</lastBuildDate><atom:link href="https://timzhangsec.github.io/index.xml" rel="self" type="application/rss+xml"/><item><title>sec-scanner: Offline Security Scanning in One Container</title><link>https://timzhangsec.github.io/posts/sec-scanner/</link><pubDate>Thu, 31 Dec 2026 14:40:00 -0500</pubDate><guid>https://timzhangsec.github.io/posts/sec-scanner/</guid><description>Trivy, Grype, Syft, OSV-Scanner, govulncheck and Gitleaks in one image, with the vulnerability databases baked in.</description><content:encoded><![CDATA[<p>Most security scanners assume they can reach the internet. They download a vulnerability database on first run, check for updates, and sometimes resolve dependencies online. Inside an air-gapped network, or in a locked-down CI runner, that falls apart.</p>
+<p><a href="https://github.com/timzhangsec/sec-scanner">sec-scanner</a> is my answer: container images with the tools and their databases already inside, scheduled to rebuild every day.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">docker run --rm --network none --user <span class="s2">&#34;</span><span class="k">$(</span>id -u<span class="k">)</span><span class="s2">:</span><span class="k">$(</span>id -g<span class="k">)</span><span class="s2">&#34;</span> -v <span class="s2">&#34;</span><span class="nv">$PWD</span><span class="s2">:/src&#34;</span> <span class="se">\
+</span></span></span><span class="line"><span class="cl">  ghcr.io/timzhangsec/sec-scanner:latest secscan scan . --fail-on HIGH
+</span></span></code></pre></div><p><code>--network none</code> is the point. If it works with that flag, it works in an isolated network.</p>
+<h2 id="what-is-inside">What is inside</h2>
+<table>
+	<thead>
+			<tr>
+					<th>Tool</th>
+					<th>Job</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Gitleaks</td>
+					<td>secrets, in the working tree and in Git history</td>
+			</tr>
+			<tr>
+					<td>Syft</td>
+					<td>CycloneDX SBOM</td>
+			</tr>
+			<tr>
+					<td>Trivy, Grype, OSV-Scanner</td>
+					<td>known vulnerabilities, all from that SBOM</td>
+			</tr>
+			<tr>
+					<td>govulncheck</td>
+					<td>reachable vulnerabilities in Go code</td>
+			</tr>
+	</tbody>
+</table>
+<p>The SBOM comes first, so the three vulnerability scanners judge the same list of packages:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">target ─┬─&gt; gitleaks ─────────────────────┐
+</span></span><span class="line"><span class="cl">        ├─&gt; syft ─&gt; SBOM ─┬─&gt; trivy ──────┤
+</span></span><span class="line"><span class="cl">        │                 ├─&gt; grype ──────┼─&gt; merged report + exit code
+</span></span><span class="line"><span class="cl">        │                 └─&gt; osv-scanner ┤
+</span></span><span class="line"><span class="cl">        └─&gt; govulncheck (Go only) ────────┘
+</span></span></code></pre></div><p>The <code>:latest</code> image is about 2.2 GB to download and 9 GB unpacked. If you only need one tool, there are smaller <code>:trivy</code>, <code>:grype</code>, <code>:osv</code> and <code>:govulncheck</code> tags.</p>
+<h2 id="one-list-instead-of-five-reports">One list instead of five reports</h2>
+<p>Here is a scan of the deliberately vulnerable test fixtures in the repo, with a fake token planted next to them (log lines trimmed):</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">secscan summary: /src
+</span></span><span class="line"><span class="cl">  gitleaks: OK
+</span></span><span class="line"><span class="cl">  trivy: OK
+</span></span><span class="line"><span class="cl">  grype: OK
+</span></span><span class="line"><span class="cl">  osv: OK
+</span></span><span class="line"><span class="cl">  govulncheck: OK
+</span></span><span class="line"><span class="cl">  secrets: 1
+</span></span><span class="line"><span class="cl">  vulnerabilities: CRITICAL=0 HIGH=5 MEDIUM=2 LOW=0 UNKNOWN=0
+</span></span><span class="line"><span class="cl">    HIGH  CVE-2020-26160  github.com/dgrijalva/jwt-go@3.2.0+incompatible  [govulncheck,grype,osv,trivy]
+</span></span><span class="line"><span class="cl">    HIGH  CVE-2020-8203  lodash@4.17.15  [grype,osv,trivy]
+</span></span><span class="line"><span class="cl">    HIGH  CVE-2021-23337  lodash@4.17.15  [grype,osv,trivy]
+</span></span><span class="line"><span class="cl">    HIGH  CVE-2026-4800  lodash@4.17.15  [grype,osv,trivy]
+</span></span><span class="line"><span class="cl">    HIGH  NSWG-ECO-516  lodash@4.17.15  [trivy]
+</span></span><span class="line"><span class="cl">    MEDIUM  CVE-2020-28500  lodash@4.17.15  [grype,osv,trivy]
+</span></span><span class="line"><span class="cl">    MEDIUM  CVE-2025-13465  lodash@4.17.15  [grype,osv,trivy]
+</span></span><span class="line"><span class="cl">  exit code: 1
+</span></span></code></pre></div><p>Findings for the same package version are merged when their IDs or aliases overlap. The last column shows which tools reported each one, so you can see where they agree and where only one of them speaks up.</p>
+<p>The exit code has three values, and the third one matters:</p>
+<table>
+	<thead>
+			<tr>
+					<th>Exit</th>
+					<th>Meaning</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>0</td>
+					<td>every scanner that ran completed, and the threshold was not breached</td>
+			</tr>
+			<tr>
+					<td>1</td>
+					<td>every scanner that ran completed, and the threshold was breached</td>
+			</tr>
+			<tr>
+					<td>2</td>
+					<td>usage error, a scanner could not complete, or a stale database in fail mode</td>
+			</tr>
+	</tbody>
+</table>
+<p>A scanner that silently fails must never look like a clean result.</p>
+<h2 id="things-that-were-less-obvious-than-expected">Things that were less obvious than expected</h2>
+<ul>
+<li><strong>govulncheck exits 0 in JSON mode</strong>, even when it finds vulnerabilities. The result has to come from the JSON, not the exit code.</li>
+<li><strong>OSV-Scanner fails the whole run</strong> on a package it has no offline database for. <code>secscan</code> filters the SBOM first. If nothing is left, it reports <code>N/A</code>, because <code>OK</code> would read as &ldquo;checked and clean&rdquo;.</li>
+<li><strong>A deleted secret is still in the image.</strong> When scanning a <code>docker save</code> or OCI archive, every layer is unpacked into its own directory, so removing a file in a later layer does not hide it.</li>
+<li><strong>Large projects overflow command lines.</strong> Passing all findings to <code>jq</code> as an argument hit the length limit, so they go through stdin.</li>
+<li><strong>Registries are eventually consistent.</strong> GHCR can return 404, or an old digest, for a tag it has just accepted, so publishing retries and then checks the digest.</li>
+</ul>
+<h2 id="keeping-the-scanner-itself-trustworthy">Keeping the scanner itself trustworthy</h2>
+<p>A security scanner is a supply chain target. Trivy&rsquo;s ecosystem was <a href="https://github.com/advisories/GHSA-69fq-xp46-6x23">compromised in 2026</a>. The daily build therefore:</p>
+<ul>
+<li>picks the newest tool and base image releases that are <strong>at least 3 days old</strong>, and never a denylisted one</li>
+<li>builds from image digests, and pins GitHub Actions by commit SHA</li>
+<li>tests the exact digests on amd64 and arm64 with no network, then publishes those digests without rebuilding</li>
+<li>falls back to the last good versions, with fresh databases, if the new ones fail</li>
+<li>signs the images with cosign and attaches an SBOM and provenance</li>
+</ul>
+<p>The cooldown applies to software only. Vulnerability databases are always the newest.</p>
+<h2 id="know-the-limits">Know the limits</h2>
+<ul>
+<li><strong>Databases age from the day the image was built.</strong> Copy a fresh image regularly. <code>secscan</code> warns after 5 days, and <code>SECSCAN_STALE_DB=fail</code> turns the warning into exit 2.</li>
+<li><strong>Go projects need their dependencies available.</strong> Run <code>go mod vendor</code> or mount your module cache.</li>
+<li><strong>OS packages are covered by Trivy and Grype only</strong>, not OSV-Scanner.</li>
+<li><strong>No registry pulls, IaC checks or license scanning.</strong> That is out of scope.</li>
+</ul>
+<h2 id="using-it-in-an-air-gapped-network">Using it in an air-gapped network</h2>
+<p>Copy the image across on a connected machine:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">skopeo copy docker://ghcr.io/timzhangsec/sec-scanner:latest <span class="se">\
+</span></span></span><span class="line"><span class="cl">  docker://registry.internal/sec-scanner:latest
+</span></span></code></pre></div><p>The repo also has templates for <a href="https://github.com/timzhangsec/sec-scanner/blob/main/templates/gitlab-ci.yml">GitLab CI</a> and <a href="https://github.com/timzhangsec/sec-scanner/blob/main/templates/github-workflow.yml">GitHub Actions</a>. It is Apache-2.0 licensed; the bundled tools and data keep their own licenses. Issues and pull requests are welcome.</p>
+]]></content:encoded></item><item><title>First Post</title><link>https://timzhangsec.github.io/posts/first-post/</link><pubDate>Mon, 28 Dec 2026 21:36:00 -0500</pubDate><guid>https://timzhangsec.github.io/posts/first-post/</guid><description>Hello, and welcome — security and engineering notes.</description><content:encoded><![CDATA[<p>Hello, and welcome.</p>
+<p>This is where I write notes on security and engineering: things I learned, problems I solved, and the details worth keeping.</p>
+<p>More soon.</p>
+]]></content:encoded></item></channel></rss>
